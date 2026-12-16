@@ -133,6 +133,21 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS cms_pages (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      title VARCHAR(191) NOT NULL,
+      slug VARCHAR(191) NOT NULL UNIQUE,
+      template VARCHAR(64) NOT NULL DEFAULT 'Landing',
+      sections_count INT NOT NULL DEFAULT 1,
+      sections JSON NULL,
+      status ENUM('published', 'draft') NOT NULL DEFAULT 'published',
+      is_system BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )
+  `);
+
   // Seed default corporate profile if empty
   await pool.query(
     `INSERT IGNORE INTO corporate_profiles (
@@ -191,5 +206,30 @@ export async function initializeDatabase(): Promise<void> {
       "INSERT INTO admin_users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
       ["Administrator", "admin@platinumhospitality.ae", hash, "SUPER_ADMIN"]
     );
+  }
+
+  // Seed default CMS pages if empty
+  const [pageRows] = await pool.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS count FROM cms_pages"
+  );
+  if ((pageRows[0]?.count ?? 0) === 0) {
+    const defaultPages = [
+      { title: "Home", slug: "/", template: "Home", sectionsCount: 8, status: "published", isSystem: true },
+      { title: "About Us", slug: "/about-us", template: "About", sectionsCount: 7, status: "published", isSystem: true },
+      { title: "Brands", slug: "/brands", template: "Brands", sectionsCount: 4, status: "published", isSystem: true },
+      { title: "Catering", slug: "/catering", template: "Catering", sectionsCount: 3, status: "published", isSystem: true },
+      { title: "Franchise", slug: "/franchise", template: "Franchise", sectionsCount: 3, status: "published", isSystem: true },
+      { title: "Contact Us", slug: "/contact-us", template: "Contact", sectionsCount: 2, status: "published", isSystem: true },
+      { title: "Shakespeare Middle East", slug: "/brands/shakespeare", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+      { title: "Otantik Café & Restaurant", slug: "/brands/otantik", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+      { title: "Chinese Connection", slug: "/brands/chinese-connection", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    ];
+    for (const p of defaultPages) {
+      await pool.query(
+        `INSERT INTO cms_pages (title, slug, template, sections_count, status, is_system)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [p.title, p.slug, p.template, p.sectionsCount, p.status, p.isSystem]
+      );
+    }
   }
 }

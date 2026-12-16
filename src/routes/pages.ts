@@ -1,0 +1,128 @@
+import { Router } from "express";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import { z } from "zod";
+import { pool } from "../config/database";
+
+const router = Router();
+
+const pageSchema = z.object({
+  title: z.string().min(1),
+  slug: z.string().min(1),
+  template: z.string().min(1).default("Landing"),
+  sectionsCount: z.number().int().min(0).default(1),
+  status: z.enum(["published", "draft"]).default("published"),
+  isSystem: z.boolean().optional().default(false),
+});
+
+interface PageRow extends RowDataPacket {
+  id: number;
+  title: string;
+  slug: string;
+  template: string;
+  sections_count: number;
+  status: "published" | "draft";
+  is_system: number;
+  updated_at: Date;
+}
+
+function mapPage(row: PageRow) {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    template: row.template,
+    sectionsCount: row.sections_count,
+    status: row.status,
+    isSystem: Boolean(row.is_system),
+    updatedAt: row.updated_at,
+  };
+}
+
+router.get("/", async (_req, res) => {
+  const [rows] = await pool.query<PageRow[]>(
+    "SELECT id, title, slug, template, sections_count, status, is_system, updated_at FROM cms_pages ORDER BY id ASC"
+  );
+  res.json(rows.map(mapPage));
+});
+
+router.post("/", async (req, res) => {
+  const parsed = pageSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
+    return;
+  }
+
+  const d = parsed.data;
+  const normalizedSlug = d.slug.startsWith("/") ? d.slug : `/${d.slug}`;
+
+  const [result] = await pool.query<ResultSetHeader>(
+    `INSERT INTO cms_pages (title, slug, template, sections_count, status, is_system)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [d.title, normalizedSlug, d.template, d.sectionsCount, d.status, d.isSystem]
+  );
+
+  const [rows] = await pool.query<PageRow[]>(
+    "SELECT id, title, slug, template, sections_count, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
+    [result.insertId]
+  );
+  res.status(201).json(mapPage(rows[0]!));
+});
+
+router.put("/:id", async (req, res) => {
+  const parsed = pageSchema.partial().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
+    return;
+  }
+
+  const id = Number(req.params.id);
+  const d = parsed.data;
+  const fields: string[] = [];
+  const values: unknown[] = [];
+
+  if (d.title !== undefined) { fields.push("title = ?"); values.push(d.title); }
+  if (d.slug !== undefined) {
+    const normalizedSlug = d.slug.startsWith("/") ? d.slug : `/${d.slug}`;
+    fields.push("slug = ?");
+    values.push(normalizedSlug);
+  }
+  if (d.template !== undefined) { fields.push("template = ?"); values.push(d.template); }
+  if (d.sectionsCount !== undefined) { fields.push("sections_count = ?"); values.push(d.sectionsCount); }
+  if (d.status !== undefined) { fields.push("status = ?"); values.push(d.status); }
+
+  if (fields.length > 0) {
+    values.push(id);
+    await pool.query(`UPDATE cms_pages SET ${fields.join(", ")} WHERE id = ?`, values);
+  }
+
+  const [rows] = await pool.query<PageRow[]>(
+    "SELECT id, title, slug, template, sections_count, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
+    [id]
+  );
+  if (!rows[0]) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+  res.json(mapPage(rows[0]));
+});
+
+router.delete("/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  const [rows] = await pool.query<PageRow[]>(
+    "SELECT is_system FROM cms_pages WHERE id = ? LIMIT 1",
+    [id]
+  );
+  if (!rows[0]) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+  if (rows[0].is_system) {
+    res.status(400).json({ error: "System pages cannot be deleted" });
+    return;
+  }
+
+  await pool.query("DELETE FROM cms_pages WHERE id = ?", [id]);
+  res.json({ ok: true });
+});
+
+export default router;
