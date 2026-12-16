@@ -5,27 +5,27 @@ import { pool } from "./database";
 const DEFAULT_BRANDS = [
   {
     slug: "shakespeare",
-    name: "Shakespeare and Co.",
-    category: "Casual Dining & Patisserie",
+    name: "Shakespeare",
+    category: "Café • Restaurant & Patisserie",
     filterGroups: ["Cafés", "Casual Dining"],
-    location: "Dubai & Across the UAE",
-    photo: "/images/shakespeare-card.jpg",
-    logo: "/images/shakespeare-logo.png",
-    href: "/brands/shakespeare",
+    location: "Bawabat Al Sharq Mall • UAE",
+    photo: "/images/brand-shakespeare.jpg",
+    logo: "/images/brand-shakespeare-logo.jpg",
+    href: "https://shakespeare.ae/",
     shortDescription:
       "Victorian-inspired elegance serving artisanal patisserie, gourmet all-day dining, and signature hospitality.",
     description:
-      "Shakespeare and Co. blends timeless Victorian charm with contemporary culinary craftsmanship across the UAE.",
+      "Shakespeare blends timeless Victorian charm with contemporary culinary craftsmanship across the UAE.",
   },
   {
     slug: "otantik",
-    name: "Otantik",
-    category: "Mediterranean & Levant Fine Dining",
+    name: "Otantik Café & Restaurant",
+    category: "Middle Eastern Grills & Shisha Lounge",
     filterGroups: ["Fine Dining", "International Cuisine"],
-    location: "Dubai, UAE",
-    photo: "/images/otantik-card.jpg",
-    logo: "/images/otantik-logo.png",
-    href: "/brands/otantik",
+    location: "Prime Waterfront Promenade • UAE",
+    photo: "/images/brand-otantik.jpg",
+    logo: "/images/brand-otantik-logo.jpg",
+    href: "https://otantik.ae/",
     shortDescription:
       "Authentic Levantine and Mediterranean culinary heritage presented in an upscale, warm setting.",
     description:
@@ -34,16 +34,72 @@ const DEFAULT_BRANDS = [
   {
     slug: "chinese-connection",
     name: "Chinese Connection",
-    category: "Contemporary Asian Cuisine",
+    category: "Contemporary Pan-Asian & Dim Sum",
     filterGroups: ["Casual Dining", "International Cuisine"],
-    location: "Dubai, UAE",
-    photo: "/images/chinese-connection-card.jpg",
-    logo: "/images/chinese-connection-logo.png",
-    href: "/brands/chinese-connection",
+    location: "Metropolitan Mall • UAE",
+    photo: "/images/brand-chinese.jpg",
+    logo: "/images/brand-chinese-logo.jpg",
+    href: "https://chineseconnection.ae/",
     shortDescription:
       "Vibrant wok-fired classics and contemporary Asian flavors crafted for modern urban dining.",
     description:
       "Chinese Connection delivers bold, authentic Asian dishes with consistent quality and welcoming hospitality.",
+  },
+  {
+    slug: "gibran",
+    name: "Gibran & Co",
+    category: "Artisanal Lebanese",
+    filterGroups: ["Fine Dining", "International Cuisine"],
+    location: "Coastal Dining District • UAE",
+    photo: "/images/brand-gibran.jpg",
+    logo: "/images/brand-gibran-logo.jpg",
+    href: "https://gibranandco.ae/",
+    shortDescription:
+      "A contemporary culinary house rooted in Lebanese traditions, fresh coastal ingredients, and refined table craft.",
+    description:
+      "A contemporary culinary house rooted in Lebanese traditions, fresh coastal ingredients, and refined table craft.",
+  },
+  {
+    slug: "istanbul-tantouni",
+    name: "Istanbul Tantouni",
+    category: "Authentic Turkish",
+    filterGroups: ["Casual Dining", "International Cuisine"],
+    location: "Abu Dhabi • UAE",
+    photo: "/images/brand-istanbul-food.jpg",
+    logo: "/images/brand-istanbul-v2.jpg",
+    href: "https://www.instagram.com/istanbul_tantouni?hvrq=Mmg4aTFhY29qM3Fr&utm_source=qr",
+    shortDescription:
+      "Rich Turkish culinary heritage — freshly seared tantouni wraps bursting with authentic spiced flavor.",
+    description:
+      "Experience the rich heritage of Turkish cooking — freshly seared tantouni wraps bursting with spiced flavor.",
+  },
+  {
+    slug: "shawarma-king",
+    name: "Shawarma King",
+    category: "Gourmet Street Craft",
+    filterGroups: ["Casual Dining"],
+    location: "Abu Dhabi • UAE",
+    photo: "/images/brand-shawarma-food.jpg",
+    logo: "/images/brand-shawarma.jpg",
+    href: "https://www.instagram.com/shawarma_king_uae?lqvp=MWYwNXNuM2gxOWgyMg%3D%3D&utm_source=qr",
+    shortDescription:
+      "Fresh, authentic shawarma crafted with marinated meats, house-made garlic sauces, and consistent quality.",
+    description:
+      "Preparing fresh, authentic shawarma crafted with marinated meats, house-made garlic sauces, and consistent quality.",
+  },
+  {
+    slug: "bogo",
+    name: "BOGO",
+    category: "Signature Smash Burgers",
+    filterGroups: ["Casual Dining"],
+    location: "Abu Dhabi • UAE",
+    photo: "/images/brand-bogo-food.jpg",
+    logo: "/images/brand-bogo.jpg",
+    href: "https://www.instagram.com/bogo_uae?knvt=MWc4dzFqbmEwNG45Mw%3D%3D&utm_source=qr",
+    shortDescription:
+      "Abu Dhabi-born comfort favorites — fresh, generous smash burgers paired with unbeatable buy-one-get-one value.",
+    description:
+      "An Abu Dhabi-born brand bringing everyday comfort favorites to the table — fresh, generous smash burgers paired with unbeatable buy-one-get-one value.",
   },
 ];
 
@@ -171,29 +227,27 @@ export async function initializeDatabase(): Promise<void> {
     ]
   );
 
-  // Seed default brands if empty
-  const [brandRows] = await pool.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS count FROM brands"
-  );
-  if ((brandRows[0]?.count ?? 0) === 0) {
-    for (const b of DEFAULT_BRANDS) {
-      await pool.query(
-        `INSERT INTO brands (slug, name, category, filter_groups, location, photo, logo, href, short_description, description)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          b.slug,
-          b.name,
-          b.category,
-          JSON.stringify(b.filterGroups),
-          b.location,
-          b.photo,
-          b.logo,
-          b.href,
-          b.shortDescription,
-          b.description,
-        ]
-      );
-    }
+  // Ensure all default brands exist with valid photo/logo paths
+  for (const b of DEFAULT_BRANDS) {
+    await pool.query(
+      `INSERT INTO brands (slug, name, category, filter_groups, location, photo, logo, href, short_description, description)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         photo = IF(photo LIKE '%-card.jpg', VALUES(photo), photo),
+         logo = IF(logo LIKE '%-logo.png', VALUES(logo), logo)`,
+      [
+        b.slug,
+        b.name,
+        b.category,
+        JSON.stringify(b.filterGroups),
+        b.location,
+        b.photo,
+        b.logo,
+        b.href,
+        b.shortDescription,
+        b.description,
+      ]
+    );
   }
 
   // Seed default admin user if empty
