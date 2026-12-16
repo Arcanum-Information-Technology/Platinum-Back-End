@@ -10,6 +10,7 @@ const pageSchema = z.object({
   slug: z.string().min(1),
   template: z.string().min(1).default("Landing"),
   sectionsCount: z.number().int().min(0).default(1),
+  sections: z.any().optional(),
   status: z.enum(["published", "draft"]).default("published"),
   isSystem: z.boolean().optional().default(false),
 });
@@ -20,9 +21,22 @@ interface PageRow extends RowDataPacket {
   slug: string;
   template: string;
   sections_count: number;
+  sections: unknown;
   status: "published" | "draft";
   is_system: number;
   updated_at: Date;
+}
+
+function parseSections(val: unknown) {
+  if (val == null) return undefined;
+  if (typeof val === "string") {
+    try {
+      return JSON.parse(val);
+    } catch {
+      return undefined;
+    }
+  }
+  return val;
 }
 
 function mapPage(row: PageRow) {
@@ -32,6 +46,7 @@ function mapPage(row: PageRow) {
     slug: row.slug,
     template: row.template,
     sectionsCount: row.sections_count,
+    sections: parseSections(row.sections),
     status: row.status,
     isSystem: Boolean(row.is_system),
     updatedAt: row.updated_at,
@@ -40,9 +55,22 @@ function mapPage(row: PageRow) {
 
 router.get("/", async (_req, res) => {
   const [rows] = await pool.query<PageRow[]>(
-    "SELECT id, title, slug, template, sections_count, status, is_system, updated_at FROM cms_pages ORDER BY id ASC"
+    "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages ORDER BY id ASC"
   );
   res.json(rows.map(mapPage));
+});
+
+router.get("/by-slug", async (req, res) => {
+  const slug = String(req.query.slug || "/");
+  const [rows] = await pool.query<PageRow[]>(
+    "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages WHERE slug = ? LIMIT 1",
+    [slug]
+  );
+  if (!rows[0]) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+  res.json(mapPage(rows[0]));
 });
 
 router.post("/", async (req, res) => {
@@ -56,13 +84,21 @@ router.post("/", async (req, res) => {
   const normalizedSlug = d.slug.startsWith("/") ? d.slug : `/${d.slug}`;
 
   const [result] = await pool.query<ResultSetHeader>(
-    `INSERT INTO cms_pages (title, slug, template, sections_count, status, is_system)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [d.title, normalizedSlug, d.template, d.sectionsCount, d.status, d.isSystem]
+    `INSERT INTO cms_pages (title, slug, template, sections_count, sections, status, is_system)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      d.title,
+      normalizedSlug,
+      d.template,
+      d.sectionsCount,
+      d.sections ? JSON.stringify(d.sections) : null,
+      d.status,
+      d.isSystem,
+    ]
   );
 
   const [rows] = await pool.query<PageRow[]>(
-    "SELECT id, title, slug, template, sections_count, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
+    "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
     [result.insertId]
   );
   res.status(201).json(mapPage(rows[0]!));
@@ -88,6 +124,7 @@ router.put("/:id", async (req, res) => {
   }
   if (d.template !== undefined) { fields.push("template = ?"); values.push(d.template); }
   if (d.sectionsCount !== undefined) { fields.push("sections_count = ?"); values.push(d.sectionsCount); }
+  if (d.sections !== undefined) { fields.push("sections = ?"); values.push(JSON.stringify(d.sections)); }
   if (d.status !== undefined) { fields.push("status = ?"); values.push(d.status); }
 
   if (fields.length > 0) {
@@ -96,7 +133,7 @@ router.put("/:id", async (req, res) => {
   }
 
   const [rows] = await pool.query<PageRow[]>(
-    "SELECT id, title, slug, template, sections_count, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
+    "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
     [id]
   );
   if (!rows[0]) {
