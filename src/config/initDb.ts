@@ -173,7 +173,7 @@ export async function initializeDatabase(): Promise<void> {
       subject VARCHAR(255) NOT NULL,
       message TEXT NOT NULL,
       meta VARCHAR(255) NULL,
-      status ENUM('new', 'in_review', 'responded') NOT NULL DEFAULT 'new',
+      status ENUM('new', 'in_review', 'responded', 'discovery_call', 'approved', 'declined', 'contacted', 'resolved', 'archived') NOT NULL DEFAULT 'new',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
@@ -227,10 +227,15 @@ export async function initializeDatabase(): Promise<void> {
     ]
   );
 
-  // Ensure bookings.status ENUM supports contacted & completed
+  // Ensure bookings.status & inquiries.status ENUMs support all stages
   await pool.query(`
     ALTER TABLE bookings
     MODIFY COLUMN status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending'
+  `).catch(() => {});
+
+  await pool.query(`
+    ALTER TABLE inquiries
+    MODIFY COLUMN status ENUM('new', 'in_review', 'responded', 'discovery_call', 'approved', 'declined', 'contacted', 'resolved', 'archived') NOT NULL DEFAULT 'new'
   `).catch(() => {});
 
   // Ensure all default brands exist with valid photo/logo paths

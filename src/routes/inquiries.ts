@@ -16,7 +16,17 @@ const createInquirySchema = z.object({
 });
 
 const statusSchema = z.object({
-  status: z.enum(["new", "in_review", "responded"]),
+  status: z.enum([
+    "new",
+    "in_review",
+    "responded",
+    "discovery_call",
+    "approved",
+    "declined",
+    "contacted",
+    "resolved",
+    "archived",
+  ]),
 });
 
 router.get("/", async (_req, res) => {
