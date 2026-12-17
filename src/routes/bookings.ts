@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
+import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
 
@@ -108,6 +109,11 @@ router.post("/", async (req, res) => {
     [code]
   );
   res.status(201).json(mapBooking(rows[0]!));
+  await recordActivity(
+    req,
+    "booking_submitted",
+    `New booking inquiry from ${parsed.data.guestName} (${parsed.data.guestEmail})`
+  );
 });
 
 router.patch("/:code", async (req, res) => {
@@ -136,11 +142,27 @@ router.patch("/:code", async (req, res) => {
     res.status(404).json({ error: "Booking not found" });
     return;
   }
+  await recordActivity(
+    req,
+    "booking_updated",
+    `Updated booking ${req.params.code} for '${rows[0].guest_name}' to '${parsed.data.status}'`
+  );
   res.json(mapBooking(rows[0]));
 });
 
 router.delete("/:code", async (req, res) => {
+  const [existing] = await pool.query<RowDataPacket[]>(
+    "SELECT guest_name FROM bookings WHERE code = ? LIMIT 1",
+    [req.params.code]
+  );
   await pool.query("DELETE FROM bookings WHERE code = ?", [req.params.code]);
+  await recordActivity(
+    req,
+    "message_deleted",
+    existing[0]
+      ? `Deleted booking inquiry from '${existing[0].guest_name}'`
+      : `Deleted booking ${req.params.code}`
+  );
   res.json({ ok: true });
 });
 

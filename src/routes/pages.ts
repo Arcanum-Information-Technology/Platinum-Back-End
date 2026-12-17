@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
+import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
 
@@ -70,6 +71,7 @@ router.get("/by-slug", async (req, res) => {
     res.status(404).json({ error: "Page not found" });
     return;
   }
+  await recordActivity(req, "page_updated", `Updated CMS page '${rows[0].title}' (${rows[0].slug})`);
   res.json(mapPage(rows[0]));
 });
 
@@ -101,6 +103,7 @@ router.post("/", async (req, res) => {
     "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages WHERE id = ? LIMIT 1",
     [result.insertId]
   );
+  await recordActivity(req, "page_created", `Created CMS page '${d.title}' (${normalizedSlug})`);
   res.status(201).json(mapPage(rows[0]!));
 });
 
@@ -140,6 +143,7 @@ router.put("/:id", async (req, res) => {
     res.status(404).json({ error: "Page not found" });
     return;
   }
+  await recordActivity(req, "page_updated", `Updated CMS page '${rows[0].title}' (${rows[0].slug})`);
   res.json(mapPage(rows[0]));
 });
 

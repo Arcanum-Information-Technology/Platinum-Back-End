@@ -104,6 +104,18 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS activity_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      actor_name VARCHAR(191) NOT NULL,
+      actor_email VARCHAR(191) NULL,
+      action VARCHAR(80) NOT NULL,
+      description TEXT NOT NULL,
+      ip_address VARCHAR(64) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
   await pool.query(
     `INSERT IGNORE INTO corporate_profiles (
       id, is_live_accepting_bookings, telephone, concierge_email,

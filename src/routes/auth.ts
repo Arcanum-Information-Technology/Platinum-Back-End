@@ -5,6 +5,7 @@ import { z } from "zod";
 import { pool } from "../config/database";
 import { config } from "../config/env";
 import { requireAuth, signAuthToken, type AuthRequest } from "../middleware/auth";
+import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
 
@@ -52,12 +53,20 @@ router.post("/login", async (req, res) => {
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
+  await recordActivity(
+    req,
+    "login",
+    `User ${user.name} logged into admin panel`,
+    { name: user.name, email: user.email }
+  );
+
   res.json({
     user: { id: user.id, name: user.name, email: user.email, role: user.role },
   });
 });
 
-router.post("/logout", (_req, res) => {
+router.post("/logout", async (req, res) => {
+  await recordActivity(req, "logout", "User logged out of admin panel");
   res.clearCookie("admin_token");
   res.json({ ok: true });
 });

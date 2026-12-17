@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
+import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
 
@@ -55,6 +56,11 @@ router.post("/", async (req, res) => {
     "SELECT code, type, name, email, phone, subject, message, meta, status, created_at AS createdAt FROM inquiries WHERE code = ? LIMIT 1",
     [code]
   );
+  await recordActivity(
+    req,
+    "inquiry_submitted",
+    `New ${d.type} inquiry from ${d.name} (${d.email})`
+  );
   res.status(201).json(rows[0]);
 });
 
@@ -73,11 +79,30 @@ router.patch("/:code", async (req, res) => {
     "SELECT code, type, name, email, phone, subject, message, meta, status, created_at AS createdAt FROM inquiries WHERE code = ? LIMIT 1",
     [req.params.code]
   );
+  if (rows[0]) {
+    await recordActivity(
+      req,
+      "inquiry_updated",
+      `Updated ${rows[0].type} inquiry ${req.params.code} status to '${parsed.data.status}'`
+    );
+  }
   res.json(rows[0] ?? null);
 });
 
 router.delete("/:code", async (req, res) => {
+  const [existing] = await pool.query<RowDataPacket[]>(
+    "SELECT type, name FROM inquiries WHERE code = ? LIMIT 1",
+    [req.params.code]
+  );
   await pool.query("DELETE FROM inquiries WHERE code = ?", [req.params.code]);
+  const item = existing[0];
+  await recordActivity(
+    req,
+    "message_deleted",
+    item
+      ? `Deleted ${item.type} inquiry from '${item.name}'`
+      : `Deleted inquiry ${req.params.code}`
+  );
   res.json({ ok: true });
 });
 

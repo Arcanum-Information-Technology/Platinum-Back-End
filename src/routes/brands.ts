@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
+import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
 
@@ -115,6 +116,7 @@ router.post("/", async (req, res) => {
     "SELECT * FROM brands WHERE slug = ? LIMIT 1",
     [d.slug]
   );
+  await recordActivity(req, "brand_created", `Created brand '${d.name}'`);
   res.status(201).json(mapBrand(rows[0]!));
 });
 
@@ -162,11 +164,17 @@ router.put("/:slug", async (req, res) => {
     "SELECT * FROM brands WHERE slug = ? LIMIT 1",
     [req.params.slug]
   );
+  await recordActivity(
+    req,
+    "brand_updated",
+    `Updated brand '${updatedRows[0]!.name}' (${req.params.slug})`
+  );
   res.json(mapBrand(updatedRows[0]!));
 });
 
 router.delete("/:slug", async (req, res) => {
   await pool.query("DELETE FROM brands WHERE slug = ?", [req.params.slug]);
+  await recordActivity(req, "brand_deleted", `Deleted brand '${req.params.slug}'`);
   res.json({ ok: true });
 });
 
