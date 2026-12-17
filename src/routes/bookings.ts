@@ -17,7 +17,7 @@ const createBookingSchema = z.object({
 });
 
 const statusSchema = z.object({
-  status: z.enum(["pending", "confirmed", "cancelled"]),
+  status: z.enum(["pending", "contacted", "confirmed", "completed", "cancelled"]),
 });
 
 interface BookingRow extends RowDataPacket {

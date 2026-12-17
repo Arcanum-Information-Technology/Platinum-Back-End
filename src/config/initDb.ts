@@ -155,7 +155,7 @@ export async function initializeDatabase(): Promise<void> {
       booking_date VARCHAR(32) NOT NULL,
       booking_time VARCHAR(32) NOT NULL,
       party_size INT NOT NULL,
-      status ENUM('pending', 'confirmed', 'cancelled') NOT NULL DEFAULT 'pending',
+      status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
       special_request TEXT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT fk_bookings_brand FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE
@@ -226,6 +226,12 @@ export async function initializeDatabase(): Promise<void> {
       "Platinum Hospitality Management is a UAE-based food and beverage management company dedicated to creating, operating, and elevating exceptional dining concepts.",
     ]
   );
+
+  // Ensure bookings.status ENUM supports contacted & completed
+  await pool.query(`
+    ALTER TABLE bookings
+    MODIFY COLUMN status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending'
+  `).catch(() => {});
 
   // Ensure all default brands exist with valid photo/logo paths
   for (const b of DEFAULT_BRANDS) {
