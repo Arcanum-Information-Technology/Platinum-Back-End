@@ -1,107 +1,7 @@
 import bcrypt from "bcryptjs";
 import type { RowDataPacket } from "mysql2";
 import { pool } from "./database";
-
-const DEFAULT_BRANDS = [
-  {
-    slug: "shakespeare",
-    name: "Shakespeare",
-    category: "Café • Restaurant & Patisserie",
-    filterGroups: ["Cafés", "Casual Dining"],
-    location: "Bawabat Al Sharq Mall • UAE",
-    photo: "/images/brand-shakespeare.jpg",
-    logo: "/images/brand-shakespeare-logo.jpg",
-    href: "https://shakespeare.ae/",
-    shortDescription:
-      "Victorian-inspired elegance serving artisanal patisserie, gourmet all-day dining, and signature hospitality.",
-    description:
-      "Shakespeare blends timeless Victorian charm with contemporary culinary craftsmanship across the UAE.",
-  },
-  {
-    slug: "otantik",
-    name: "Otantik Café & Restaurant",
-    category: "Middle Eastern Grills & Shisha Lounge",
-    filterGroups: ["Fine Dining", "International Cuisine"],
-    location: "Prime Waterfront Promenade • UAE",
-    photo: "/images/brand-otantik.jpg",
-    logo: "/images/brand-otantik-logo.jpg",
-    href: "https://otantik.ae/",
-    shortDescription:
-      "Authentic Levantine and Mediterranean culinary heritage presented in an upscale, warm setting.",
-    description:
-      "Otantik celebrates rich Mediterranean and Levantine flavors crafted from traditional recipes with modern elegance.",
-  },
-  {
-    slug: "chinese-connection",
-    name: "Chinese Connection",
-    category: "Contemporary Pan-Asian & Dim Sum",
-    filterGroups: ["Casual Dining", "International Cuisine"],
-    location: "Metropolitan Mall • UAE",
-    photo: "/images/brand-chinese.jpg",
-    logo: "/images/brand-chinese-logo.jpg",
-    href: "https://chineseconnection.ae/",
-    shortDescription:
-      "Vibrant wok-fired classics and contemporary Asian flavors crafted for modern urban dining.",
-    description:
-      "Chinese Connection delivers bold, authentic Asian dishes with consistent quality and welcoming hospitality.",
-  },
-  {
-    slug: "gibran",
-    name: "Gibran & Co",
-    category: "Artisanal Lebanese",
-    filterGroups: ["Fine Dining", "International Cuisine"],
-    location: "Coastal Dining District • UAE",
-    photo: "/images/brand-gibran.jpg",
-    logo: "/images/brand-gibran-logo.jpg",
-    href: "https://gibranandco.ae/",
-    shortDescription:
-      "A contemporary culinary house rooted in Lebanese traditions, fresh coastal ingredients, and refined table craft.",
-    description:
-      "A contemporary culinary house rooted in Lebanese traditions, fresh coastal ingredients, and refined table craft.",
-  },
-  {
-    slug: "istanbul-tantouni",
-    name: "Istanbul Tantouni",
-    category: "Authentic Turkish",
-    filterGroups: ["Casual Dining", "International Cuisine"],
-    location: "Abu Dhabi • UAE",
-    photo: "/images/brand-istanbul-food.jpg",
-    logo: "/images/brand-istanbul-v2.jpg",
-    href: "https://www.instagram.com/istanbul_tantouni?hvrq=Mmg4aTFhY29qM3Fr&utm_source=qr",
-    shortDescription:
-      "Rich Turkish culinary heritage — freshly seared tantouni wraps bursting with authentic spiced flavor.",
-    description:
-      "Experience the rich heritage of Turkish cooking — freshly seared tantouni wraps bursting with spiced flavor.",
-  },
-  {
-    slug: "shawarma-king",
-    name: "Shawarma King",
-    category: "Gourmet Street Craft",
-    filterGroups: ["Casual Dining"],
-    location: "Abu Dhabi • UAE",
-    photo: "/images/brand-shawarma-food.jpg",
-    logo: "/images/brand-shawarma.jpg",
-    href: "https://www.instagram.com/shawarma_king_uae?lqvp=MWYwNXNuM2gxOWgyMg%3D%3D&utm_source=qr",
-    shortDescription:
-      "Fresh, authentic shawarma crafted with marinated meats, house-made garlic sauces, and consistent quality.",
-    description:
-      "Preparing fresh, authentic shawarma crafted with marinated meats, house-made garlic sauces, and consistent quality.",
-  },
-  {
-    slug: "bogo",
-    name: "BOGO",
-    category: "Signature Smash Burgers",
-    filterGroups: ["Casual Dining"],
-    location: "Abu Dhabi • UAE",
-    photo: "/images/brand-bogo-food.jpg",
-    logo: "/images/brand-bogo.jpg",
-    href: "https://www.instagram.com/bogo_uae?knvt=MWc4dzFqbmEwNG45Mw%3D%3D&utm_source=qr",
-    shortDescription:
-      "Abu Dhabi-born comfort favorites — fresh, generous smash burgers paired with unbeatable buy-one-get-one value.",
-    description:
-      "An Abu Dhabi-born brand bringing everyday comfort favorites to the table — fresh, generous smash burgers paired with unbeatable buy-one-get-one value.",
-  },
-];
+import { DEFAULT_BRANDS, DEFAULT_CMS_PAGES } from "./seedData";
 
 export async function initializeDatabase(): Promise<void> {
   await pool.query(`
@@ -204,7 +104,6 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
-  // Seed default corporate profile if empty
   await pool.query(
     `INSERT IGNORE INTO corporate_profiles (
       id, is_live_accepting_bookings, telephone, concierge_email,
@@ -227,7 +126,6 @@ export async function initializeDatabase(): Promise<void> {
     ]
   );
 
-  // Ensure bookings.status & inquiries.status ENUMs support all stages
   await pool.query(`
     ALTER TABLE bookings
     MODIFY COLUMN status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending'
@@ -238,7 +136,6 @@ export async function initializeDatabase(): Promise<void> {
     MODIFY COLUMN status ENUM('new', 'in_review', 'responded', 'discovery_call', 'approved', 'declined', 'contacted', 'resolved', 'archived') NOT NULL DEFAULT 'new'
   `).catch(() => {});
 
-  // Ensure all default brands exist with valid photo/logo paths
   for (const b of DEFAULT_BRANDS) {
     await pool.query(
       `INSERT INTO brands (slug, name, category, filter_groups, location, photo, logo, href, short_description, description)
@@ -261,7 +158,6 @@ export async function initializeDatabase(): Promise<void> {
     );
   }
 
-  // Seed default admin user if empty
   const [userRows] = await pool.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS count FROM admin_users"
   );
@@ -273,23 +169,7 @@ export async function initializeDatabase(): Promise<void> {
     );
   }
 
-  // Ensure all default CMS pages exist (including all brand pages)
-  const defaultPages = [
-    { title: "Home", slug: "/", template: "Home", sectionsCount: 10, status: "published", isSystem: true },
-    { title: "About Us", slug: "/about-us", template: "About", sectionsCount: 8, status: "published", isSystem: true },
-    { title: "Brands", slug: "/brands", template: "Brands", sectionsCount: 4, status: "published", isSystem: true },
-    { title: "Catering", slug: "/catering", template: "Catering", sectionsCount: 3, status: "published", isSystem: true },
-    { title: "Franchise", slug: "/franchise", template: "Franchise", sectionsCount: 3, status: "published", isSystem: true },
-    { title: "Contact Us", slug: "/contact-us", template: "Contact", sectionsCount: 3, status: "published", isSystem: true },
-    { title: "Shakespeare", slug: "/brands/shakespeare", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    { title: "Otantik Café & Restaurant", slug: "/brands/otantik", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    { title: "Chinese Connection", slug: "/brands/chinese-connection", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    { title: "Gibran & Co", slug: "/brands/gibran", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    { title: "Istanbul Tantouni", slug: "/brands/istanbul-tantouni", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    { title: "Shawarma King", slug: "/brands/shawarma-king", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    { title: "BOGO", slug: "/brands/bogo", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-  ];
-  for (const p of defaultPages) {
+  for (const p of DEFAULT_CMS_PAGES) {
     await pool.query(
       `INSERT IGNORE INTO cms_pages (title, slug, template, sections_count, status, is_system)
        VALUES (?, ?, ?, ?, ?, ?)`,
