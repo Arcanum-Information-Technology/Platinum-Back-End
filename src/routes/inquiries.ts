@@ -3,6 +3,8 @@ import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
 import { recordActivity } from "../utils/activityLogger";
+import { requireAuth } from "../middleware/auth";
+
 
 const router = Router();
 
@@ -30,7 +32,7 @@ const statusSchema = z.object({
   ]),
 });
 
-router.get("/", async (_req, res) => {
+router.get("/", requireAuth, async (_req, res) => {
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT code, type, name, email, phone, subject, message, meta, status, created_at AS createdAt FROM inquiries ORDER BY created_at DESC"
   );
@@ -64,7 +66,7 @@ router.post("/", async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-router.patch("/:code", async (req, res) => {
+router.patch("/:code", requireAuth, async (req, res) => {
   const parsed = statusSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid status" });
@@ -89,7 +91,7 @@ router.patch("/:code", async (req, res) => {
   res.json(rows[0] ?? null);
 });
 
-router.delete("/:code", async (req, res) => {
+router.delete("/:code", requireAuth, async (req, res) => {
   const [existing] = await pool.query<RowDataPacket[]>(
     "SELECT type, name FROM inquiries WHERE code = ? LIMIT 1",
     [req.params.code]

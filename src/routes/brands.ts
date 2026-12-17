@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
 import { recordActivity } from "../utils/activityLogger";
+import { requireAuth } from "../middleware/auth";
 
 const router = Router();
 
@@ -85,7 +86,9 @@ router.get("/:slug", async (req, res) => {
   res.json(mapBrand(rows[0]));
 });
 
-router.post("/", async (req, res) => {
+
+
+router.post("/", requireAuth, async (req, res) => {
   const parsed = brandSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -120,7 +123,7 @@ router.post("/", async (req, res) => {
   res.status(201).json(mapBrand(rows[0]!));
 });
 
-router.put("/:slug", async (req, res) => {
+router.put("/:slug", requireAuth, async (req, res) => {
   const parsed = brandSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -172,7 +175,7 @@ router.put("/:slug", async (req, res) => {
   res.json(mapBrand(updatedRows[0]!));
 });
 
-router.delete("/:slug", async (req, res) => {
+router.delete("/:slug", requireAuth, async (req, res) => {
   await pool.query("DELETE FROM brands WHERE slug = ?", [req.params.slug]);
   await recordActivity(req, "brand_deleted", `Deleted brand '${req.params.slug}'`);
   res.json({ ok: true });

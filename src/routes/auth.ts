@@ -7,6 +7,7 @@ import { config } from "../config/env";
 import { requireAuth, signAuthToken, type AuthRequest } from "../middleware/auth";
 import { recordActivity } from "../utils/activityLogger";
 
+
 const router = Router();
 
 const loginSchema = z.object({
@@ -48,7 +49,7 @@ router.post("/login", async (req, res) => {
 
   res.cookie("admin_token", token, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: config.nodeEnv === "production" ? "none" : "lax",
     secure: config.nodeEnv === "production",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });

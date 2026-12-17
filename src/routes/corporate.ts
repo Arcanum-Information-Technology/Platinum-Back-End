@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
+import { requireAuth } from "../middleware/auth";
 
 const router = Router();
 
@@ -67,7 +68,7 @@ router.get("/", async (_req, res) => {
   res.json(mapCorporate(rows[0]));
 });
 
-router.put("/", async (req, res) => {
+router.put("/", requireAuth, async (req, res) => {
   const parsed = corporateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });

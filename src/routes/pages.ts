@@ -3,6 +3,8 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
 import { recordActivity } from "../utils/activityLogger";
+import { requireAuth } from "../middleware/auth";
+
 
 const router = Router();
 
@@ -54,7 +56,7 @@ function mapPage(row: PageRow) {
   };
 }
 
-router.get("/", async (_req, res) => {
+router.get("/", requireAuth, async (_req, res) => {
   const [rows] = await pool.query<PageRow[]>(
     "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages ORDER BY id ASC"
   );
@@ -75,7 +77,7 @@ router.get("/by-slug", async (req, res) => {
   res.json(mapPage(rows[0]));
 });
 
-router.post("/", async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
   const parsed = pageSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -107,7 +109,7 @@ router.post("/", async (req, res) => {
   res.status(201).json(mapPage(rows[0]!));
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireAuth, async (req, res) => {
   const parsed = pageSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -147,7 +149,7 @@ router.put("/:id", async (req, res) => {
   res.json(mapPage(rows[0]));
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   const [rows] = await pool.query<PageRow[]>(
     "SELECT is_system FROM cms_pages WHERE id = ? LIMIT 1",

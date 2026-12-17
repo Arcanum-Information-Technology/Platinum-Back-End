@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../config/database";
+import { requireAuth } from "../middleware/auth";
 
 const router = Router();
 
@@ -14,7 +15,7 @@ interface ActivityLogRow extends RowDataPacket {
   created_at: Date | string;
 }
 
-router.get("/", async (req, res) => {
+router.get("/", requireAuth, async (req, res) => {
   const search =
     typeof req.query.search === "string" ? req.query.search.trim() : "";
   const action =
