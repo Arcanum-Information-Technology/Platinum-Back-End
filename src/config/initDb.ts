@@ -262,28 +262,27 @@ export async function initializeDatabase(): Promise<void> {
     );
   }
 
-  // Seed default CMS pages if empty
-  const [pageRows] = await pool.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS count FROM cms_pages"
-  );
-  if ((pageRows[0]?.count ?? 0) === 0) {
-    const defaultPages = [
-      { title: "Home", slug: "/", template: "Home", sectionsCount: 8, status: "published", isSystem: true },
-      { title: "About Us", slug: "/about-us", template: "About", sectionsCount: 7, status: "published", isSystem: true },
-      { title: "Brands", slug: "/brands", template: "Brands", sectionsCount: 4, status: "published", isSystem: true },
-      { title: "Catering", slug: "/catering", template: "Catering", sectionsCount: 3, status: "published", isSystem: true },
-      { title: "Franchise", slug: "/franchise", template: "Franchise", sectionsCount: 3, status: "published", isSystem: true },
-      { title: "Contact Us", slug: "/contact-us", template: "Contact", sectionsCount: 2, status: "published", isSystem: true },
-      { title: "Shakespeare Middle East", slug: "/brands/shakespeare", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-      { title: "Otantik Café & Restaurant", slug: "/brands/otantik", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-      { title: "Chinese Connection", slug: "/brands/chinese-connection", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
-    ];
-    for (const p of defaultPages) {
-      await pool.query(
-        `INSERT INTO cms_pages (title, slug, template, sections_count, status, is_system)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [p.title, p.slug, p.template, p.sectionsCount, p.status, p.isSystem]
-      );
-    }
+  // Ensure all default CMS pages exist (including all brand pages)
+  const defaultPages = [
+    { title: "Home", slug: "/", template: "Home", sectionsCount: 10, status: "published", isSystem: true },
+    { title: "About Us", slug: "/about-us", template: "About", sectionsCount: 8, status: "published", isSystem: true },
+    { title: "Brands", slug: "/brands", template: "Brands", sectionsCount: 4, status: "published", isSystem: true },
+    { title: "Catering", slug: "/catering", template: "Catering", sectionsCount: 3, status: "published", isSystem: true },
+    { title: "Franchise", slug: "/franchise", template: "Franchise", sectionsCount: 3, status: "published", isSystem: true },
+    { title: "Contact Us", slug: "/contact-us", template: "Contact", sectionsCount: 3, status: "published", isSystem: true },
+    { title: "Shakespeare", slug: "/brands/shakespeare", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    { title: "Otantik Café & Restaurant", slug: "/brands/otantik", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    { title: "Chinese Connection", slug: "/brands/chinese-connection", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    { title: "Gibran & Co", slug: "/brands/gibran", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    { title: "Istanbul Tantouni", slug: "/brands/istanbul-tantouni", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    { title: "Shawarma King", slug: "/brands/shawarma-king", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+    { title: "BOGO", slug: "/brands/bogo", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
+  ];
+  for (const p of defaultPages) {
+    await pool.query(
+      `INSERT IGNORE INTO cms_pages (title, slug, template, sections_count, status, is_system)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [p.title, p.slug, p.template, p.sectionsCount, p.status, p.isSystem]
+    );
   }
 }
