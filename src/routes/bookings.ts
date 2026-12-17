@@ -10,9 +10,9 @@ const createBookingSchema = z.object({
   guestEmail: z.string().email(),
   guestPhone: z.string().min(1),
   brandSlug: z.string().min(1),
-  date: z.string().min(1),
-  time: z.string().min(1),
-  partySize: z.number().int().positive(),
+  date: z.string().optional().default(() => new Date().toISOString().slice(0, 10)),
+  time: z.string().optional().default("Flexible"),
+  partySize: z.number().int().positive().optional().default(2),
   specialRequest: z.string().optional(),
 });
 

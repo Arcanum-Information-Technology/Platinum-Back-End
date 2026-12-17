@@ -13,10 +13,11 @@ export async function getHealth(_req: Request, res: Response): Promise<void> {
       db: rows[0] ?? null,
     });
   } catch (err) {
+    const e = err as { code?: string; message?: string };
     res.status(503).json({
       ok: false,
       service: "platinum-hospitality-api",
-      error: (err as Error).message,
+      error: e.message || e.code || "Database connection failed",
     });
   }
 }
