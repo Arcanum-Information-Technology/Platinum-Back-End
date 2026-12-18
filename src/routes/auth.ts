@@ -80,4 +80,43 @@ router.get("/me", requireAuth, async (req: AuthRequest, res) => {
   res.json({ user: rows[0] ?? null });
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(6),
+});
+
+router.put("/password", requireAuth, async (req: AuthRequest, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "New password must be at least 6 characters" });
+    return;
+  }
+
+  const [rows] = await pool.query<AdminUserRow[]>(
+    "SELECT id, name, email, password_hash FROM admin_users WHERE id = ? LIMIT 1",
+    [req.user!.userId]
+  );
+  const user = rows[0];
+  if (
+    !user ||
+    !(await bcrypt.compare(parsed.data.currentPassword, user.password_hash))
+  ) {
+    res.status(401).json({ error: "Current password is incorrect" });
+    return;
+  }
+
+  const nextHash = await bcrypt.hash(parsed.data.newPassword, 10);
+  await pool.query("UPDATE admin_users SET password_hash = ? WHERE id = ?", [
+    nextHash,
+    user.id,
+  ]);
+  await recordActivity(
+    req,
+    "password_changed",
+    `Admin '${user.email}' updated their password`,
+    { name: user.name, email: user.email }
+  );
+  res.json({ ok: true });
+});
+
 export default router;

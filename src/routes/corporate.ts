@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
 import { requireAuth } from "../middleware/auth";
+import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
 
@@ -115,6 +116,13 @@ router.put("/", requireAuth, async (req, res) => {
 
   const [rows] = await pool.query<CorporateRow[]>(
     "SELECT * FROM corporate_profiles WHERE id = 1 LIMIT 1"
+  );
+  await recordActivity(
+    req,
+    "settings_updated",
+    `Updated operations settings (Accepting bookings: ${
+      d.isLiveAcceptingBookings ?? true ? "Live" : "Paused"
+    })`
   );
   res.json(mapCorporate(rows[0]!));
 });
