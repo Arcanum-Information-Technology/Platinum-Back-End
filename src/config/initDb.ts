@@ -142,6 +142,42 @@ export async function initializeDatabase(): Promise<void> {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS seo_settings (
+      id INT PRIMARY KEY DEFAULT 1,
+      site_name VARCHAR(191) NOT NULL,
+      base_url VARCHAR(255) NOT NULL,
+      default_meta_title VARCHAR(255) NOT NULL,
+      default_meta_description TEXT NOT NULL,
+      default_og_image VARCHAR(255) NOT NULL,
+      google_verification VARCHAR(191) NOT NULL DEFAULT '',
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS seo_metadata (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      entity_type ENUM('page', 'brand') NOT NULL,
+      entity_key VARCHAR(191) NOT NULL,
+      meta_title VARCHAR(255) NOT NULL DEFAULT '',
+      meta_description TEXT NOT NULL,
+      canonical_url VARCHAR(255) NOT NULL DEFAULT '',
+      robots_index BOOLEAN NOT NULL DEFAULT TRUE,
+      robots_follow BOOLEAN NOT NULL DEFAULT TRUE,
+      og_title VARCHAR(255) NOT NULL DEFAULT '',
+      og_description TEXT NOT NULL,
+      og_image VARCHAR(255) NOT NULL DEFAULT '',
+      twitter_title VARCHAR(255) NOT NULL DEFAULT '',
+      twitter_description TEXT NOT NULL,
+      twitter_image VARCHAR(255) NOT NULL DEFAULT '',
+      schema_type VARCHAR(80) NOT NULL DEFAULT '',
+      custom_json_ld TEXT NOT NULL,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_seo_entity (entity_type, entity_key)
+    )
+  `);
+
+  await pool.query(`
     ALTER TABLE bookings
     MODIFY COLUMN status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending'
   `).catch(() => {});

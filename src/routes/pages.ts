@@ -63,6 +63,21 @@ router.get("/", requireAuth, async (_req, res) => {
   res.json(rows.map(mapPage));
 });
 
+router.get("/public", async (_req, res) => {
+  const [rows] = await pool.query<PageRow[]>(
+    "SELECT slug, updated_at FROM cms_pages WHERE status = 'published' ORDER BY id ASC"
+  );
+  res.json(
+    rows.map((r) => ({
+      slug: r.slug,
+      updatedAt:
+        r.updated_at instanceof Date
+          ? r.updated_at.toISOString()
+          : String(r.updated_at),
+    }))
+  );
+});
+
 router.get("/by-slug", async (req, res) => {
   const slug = String(req.query.slug || "/");
   const [rows] = await pool.query<PageRow[]>(

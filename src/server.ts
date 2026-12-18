@@ -14,6 +14,7 @@ import pageRoutes from "./routes/pages";
 import activityLogRoutes from "./routes/activityLogs";
 import testimonialRoutes from "./routes/testimonials";
 import faqRoutes from "./routes/faqs";
+import seoRoutes from "./routes/seo";
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.use("/api/pages", pageRoutes);
 app.use("/api/activity-logs", activityLogRoutes);
 app.use("/api/testimonials", testimonialRoutes);
 app.use("/api/faqs", faqRoutes);
+app.use("/api/seo", seoRoutes);
 
 app.use(
   (

@@ -97,4 +97,19 @@ export async function seedDatabase(): Promise<void> {
       );
     }
   }
+
+  await pool.query(
+    `INSERT IGNORE INTO seo_settings (
+      id, site_name, base_url, default_meta_title,
+      default_meta_description, default_og_image, google_verification
+    ) VALUES (1, ?, ?, ?, ?, ?, ?)`,
+    [
+      "Platinum Hospitality Management",
+      "https://platinumhospitality.ae",
+      "Platinum Hospitality Management | UAE Culinary & Dining Portfolio",
+      "UAE-based food and beverage management company creating, operating, and elevating exceptional dining concepts including Shakespeare, Otantik, and Chinese Connection.",
+      "/images/hero-silk.jpg",
+      "",
+    ]
+  );
 }
