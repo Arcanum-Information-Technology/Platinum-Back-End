@@ -114,3 +114,36 @@ export const DEFAULT_CMS_PAGES = [
   { title: "Shawarma King", slug: "/brands/shawarma-king", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
   { title: "BOGO", slug: "/brands/bogo", template: "Brand", sectionsCount: 6, status: "published", isSystem: false },
 ];
+
+export const DEFAULT_TESTIMONIALS = [
+  {
+    name: "Sophie Laurent",
+    role: "Culinary Director & Guest",
+    badge: "VERIFIED GUEST",
+    location: "Dubai, UAE",
+    quote:
+      "Every detail — from the artisanal pastries at Shakespeare to the warm, attentive service — reflects true hospitality craftsmanship.",
+    rating: 5,
+    avatar: "/images/default-avatar.jpg",
+  },
+  {
+    name: "Eveline Gagneux",
+    role: "Hospitality Consultant",
+    badge: "VERIFIED PARTNER",
+    location: "Abu Dhabi, UAE",
+    quote:
+      "Platinum Hospitality Management brings remarkable operational discipline and brand consistency across every concept in their portfolio.",
+    rating: 5,
+    avatar: "/images/default-avatar.jpg",
+  },
+  {
+    name: "Ahmed Al Mansoori",
+    role: "Customer & Investment Partner",
+    badge: "VERIFIED PARTNER",
+    location: "United Arab Emirates",
+    quote:
+      "A highly professional team with deep industry knowledge. Platinum Hospitality Management delivers efficient systems, reliable execution, and sustainable growth across hospitality operations.",
+    rating: 5,
+    avatar: "/images/default-avatar.jpg",
+  },
+];

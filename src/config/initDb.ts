@@ -1,7 +1,5 @@
-import bcrypt from "bcryptjs";
-import type { RowDataPacket } from "mysql2";
 import { pool } from "./database";
-import { DEFAULT_BRANDS, DEFAULT_CMS_PAGES } from "./seedData";
+import { seedDatabase } from "./seedDb";
 
 export async function initializeDatabase(): Promise<void> {
   await pool.query(`
@@ -116,27 +114,20 @@ export async function initializeDatabase(): Promise<void> {
     )
   `);
 
-  await pool.query(
-    `INSERT IGNORE INTO corporate_profiles (
-      id, is_live_accepting_bookings, telephone, concierge_email,
-      street_address, city, state_region, postal_code, country,
-      latitude, longitude, price_range, cuisine_type, tagline
-    ) VALUES (1, TRUE, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      "+971 4 360 8888",
-      "info@platinumhospitality.ae",
-      "Level 14, Boulevard Plaza, Downtown Dubai",
-      "Dubai",
-      "Dubai",
-      "00000",
-      "United Arab Emirates",
-      "25.1972",
-      "55.2744",
-      "$$$",
-      "Modern European & Artisanal Fusion",
-      "Platinum Hospitality Management is a UAE-based food and beverage management company dedicated to creating, operating, and elevating exceptional dining concepts.",
-    ]
-  );
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS testimonials (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(191) NOT NULL,
+      role VARCHAR(191) NOT NULL,
+      badge VARCHAR(120) NOT NULL DEFAULT 'VERIFIED PARTNER',
+      location VARCHAR(191) NOT NULL DEFAULT 'United Arab Emirates',
+      quote TEXT NOT NULL,
+      rating INT NOT NULL DEFAULT 5,
+      avatar VARCHAR(255) NOT NULL DEFAULT '/images/default-avatar.jpg',
+      is_published BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
 
   await pool.query(`
     ALTER TABLE bookings
@@ -148,44 +139,5 @@ export async function initializeDatabase(): Promise<void> {
     MODIFY COLUMN status ENUM('new', 'in_review', 'responded', 'discovery_call', 'approved', 'declined', 'contacted', 'resolved', 'archived') NOT NULL DEFAULT 'new'
   `).catch(() => {});
 
-  for (const b of DEFAULT_BRANDS) {
-    await pool.query(
-      `INSERT INTO brands (slug, name, category, filter_groups, location, photo, logo, href, short_description, description)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         photo = IF(photo LIKE '%-card.jpg', VALUES(photo), photo),
-         logo = IF(logo LIKE '%-logo.png', VALUES(logo), logo)`,
-      [
-        b.slug,
-        b.name,
-        b.category,
-        JSON.stringify(b.filterGroups),
-        b.location,
-        b.photo,
-        b.logo,
-        b.href,
-        b.shortDescription,
-        b.description,
-      ]
-    );
-  }
-
-  const [userRows] = await pool.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS count FROM admin_users"
-  );
-  if ((userRows[0]?.count ?? 0) === 0) {
-    const hash = await bcrypt.hash("Admin@12345", 10);
-    await pool.query(
-      "INSERT INTO admin_users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
-      ["Administrator", "admin@platinumhospitality.ae", hash, "SUPER_ADMIN"]
-    );
-  }
-
-  for (const p of DEFAULT_CMS_PAGES) {
-    await pool.query(
-      `INSERT IGNORE INTO cms_pages (title, slug, template, sections_count, status, is_system)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [p.title, p.slug, p.template, p.sectionsCount, p.status, p.isSystem]
-    );
-  }
+  await seedDatabase();
 }
