@@ -68,6 +68,16 @@ router.get("/", requireAuth, async (_req, res) => {
 });
 
 router.post("/", async (req, res) => {
+  const [corpRows] = await pool.query<RowDataPacket[]>(
+    "SELECT is_live_accepting_bookings FROM corporate_profiles WHERE id = 1 LIMIT 1"
+  );
+  if (corpRows[0] && !corpRows[0].is_live_accepting_bookings) {
+    res.status(403).json({
+      error: "Online table reservations are currently paused. Please contact our concierge directly.",
+    });
+    return;
+  }
+
   const parsed = createBookingSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
