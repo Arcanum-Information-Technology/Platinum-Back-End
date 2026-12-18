@@ -4,6 +4,7 @@ import { pool } from "./database";
 import {
   DEFAULT_BRANDS,
   DEFAULT_CMS_PAGES,
+  DEFAULT_FAQS,
   DEFAULT_TESTIMONIALS,
 } from "./seedData";
 
@@ -80,6 +81,19 @@ export async function seedDatabase(): Promise<void> {
         `INSERT INTO testimonials (name, role, badge, location, quote, rating, avatar)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [t.name, t.role, t.badge, t.location, t.quote, t.rating, t.avatar]
+      );
+    }
+  }
+
+  const [faqRows] = await pool.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS count FROM faqs"
+  );
+  if ((faqRows[0]?.count ?? 0) === 0) {
+    for (const f of DEFAULT_FAQS) {
+      await pool.query(
+        `INSERT INTO faqs (question, answer, category, sort_order)
+         VALUES (?, ?, ?, ?)`,
+        [f.question, f.answer, f.category, f.sortOrder]
       );
     }
   }

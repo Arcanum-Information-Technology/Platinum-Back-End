@@ -130,6 +130,18 @@ export async function initializeDatabase(): Promise<void> {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS faqs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      question VARCHAR(255) NOT NULL,
+      answer TEXT NOT NULL,
+      category VARCHAR(80) NOT NULL DEFAULT 'GENERAL',
+      sort_order INT NOT NULL DEFAULT 1,
+      is_published BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
     ALTER TABLE bookings
     MODIFY COLUMN status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending'
   `).catch(() => {});

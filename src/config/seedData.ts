@@ -147,3 +147,27 @@ export const DEFAULT_TESTIMONIALS = [
     avatar: "/images/default-avatar.jpg",
   },
 ];
+
+export const DEFAULT_FAQS = [
+  {
+    question: "What concepts are under Platinum Hospitality Management?",
+    answer:
+      "Platinum Hospitality Management operates premier restaurant and café brands including Shakespeare, Otantik Café & Restaurant, Chinese Connection, Gibran & Co, Istanbul Tantouni, Shawarma King, and BOGO.",
+    category: "GENERAL",
+    sortOrder: 1,
+  },
+  {
+    question: "How can I apply for a restaurant franchise with Platinum Hospitality?",
+    answer:
+      "Visit our Franchise page or submit an inquiry via our contact form. Our franchising team provides end-to-end guidance including concept setup, site selection, kitchen architecture, staff training, and ongoing operational support.",
+    category: "FRANCHISE",
+    sortOrder: 2,
+  },
+  {
+    question: "Does Platinum Hospitality Management provide bespoke consulting for third-party venues?",
+    answer:
+      "Yes, we collaborate with property developers, investors, and hotel owners on turnkey F&B management, kitchen efficiency audits, menu engineering, and brand turnaround solutions.",
+    category: "PARTNERSHIP",
+    sortOrder: 3,
+  },
+];
