@@ -4,6 +4,7 @@ import { z } from "zod";
 import { pool } from "../config/database";
 import { recordActivity } from "../utils/activityLogger";
 import { requireAuth } from "../middleware/auth";
+import { requirePermission } from "../utils/rbac";
 
 
 const router = Router();
@@ -54,7 +55,7 @@ function mapBooking(row: BookingRow) {
   };
 }
 
-router.get("/", requireAuth, async (_req, res) => {
+router.get("/", requireAuth, requirePermission("messages.view"), async (_req, res) => {
   const [rows] = await pool.query<BookingRow[]>(
     `SELECT b.code, b.guest_name, b.guest_email, b.guest_phone,
             br.name AS brand_name, br.slug AS brand_slug,
@@ -128,7 +129,7 @@ router.post("/", async (req, res) => {
   );
 });
 
-router.patch("/:code", requireAuth, async (req, res) => {
+router.patch("/:code", requireAuth, requirePermission("messages.update"), async (req, res) => {
   const parsed = statusSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid status" });
@@ -162,7 +163,7 @@ router.patch("/:code", requireAuth, async (req, res) => {
   res.json(mapBooking(rows[0]));
 });
 
-router.delete("/:code", requireAuth, async (req, res) => {
+router.delete("/:code", requireAuth, requirePermission("messages.delete"), async (req, res) => {
   const [existing] = await pool.query<RowDataPacket[]>(
     "SELECT guest_name FROM bookings WHERE code = ? LIMIT 1",
     [req.params.code]

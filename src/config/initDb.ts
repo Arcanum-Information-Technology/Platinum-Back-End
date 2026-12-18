@@ -1,5 +1,6 @@
 import { pool } from "./database";
 import { seedDatabase } from "./seedDb";
+import { initRbacTables } from "./rbacSeed";
 
 export async function initializeDatabase(): Promise<void> {
   await pool.query(`
@@ -82,10 +83,16 @@ export async function initializeDatabase(): Promise<void> {
       name VARCHAR(191) NOT NULL,
       email VARCHAR(191) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
-      role VARCHAR(64) NOT NULL DEFAULT 'EDITOR',
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      role VARCHAR(64) NOT NULL DEFAULT 'Content Manager',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )
   `);
+
+  await pool.query(`ALTER TABLE admin_users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE`).catch(() => { });
+  await pool.query(`ALTER TABLE admin_users ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`).catch(() => { });
+  await initRbacTables();
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS cms_pages (
@@ -180,12 +187,12 @@ export async function initializeDatabase(): Promise<void> {
   await pool.query(`
     ALTER TABLE bookings
     MODIFY COLUMN status ENUM('pending', 'contacted', 'confirmed', 'completed', 'cancelled') NOT NULL DEFAULT 'pending'
-  `).catch(() => {});
+  `).catch(() => { });
 
   await pool.query(`
     ALTER TABLE inquiries
     MODIFY COLUMN status ENUM('new', 'in_review', 'responded', 'discovery_call', 'approved', 'declined', 'contacted', 'resolved', 'archived') NOT NULL DEFAULT 'new'
-  `).catch(() => {});
+  `).catch(() => { });
 
   await seedDatabase();
 }

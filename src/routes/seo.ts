@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
 import { requireAuth } from "../middleware/auth";
+import { requirePermission } from "../utils/rbac";
 import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
@@ -100,7 +101,7 @@ router.get("/global", async (_req, res) => {
   res.json(rows[0] ? mapGlobal(rows[0]) : null);
 });
 
-router.put("/global", requireAuth, async (req, res) => {
+router.put("/global", requireAuth, requirePermission("seo.update"), async (req, res) => {
   const parsed = globalSeoSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed" });
@@ -123,7 +124,7 @@ router.put("/global", requireAuth, async (req, res) => {
   res.json(d);
 });
 
-router.get("/entities", requireAuth, async (_req, res) => {
+router.get("/entities", requireAuth, requirePermission("seo.view"), async (_req, res) => {
   const [rows] = await pool.query<EntitySeoRow[]>(
     "SELECT * FROM seo_metadata ORDER BY entity_type ASC, entity_key ASC"
   );
@@ -144,7 +145,7 @@ router.get("/entity", async (req, res) => {
   res.json(rows[0] ? mapEntity(rows[0]) : null);
 });
 
-router.put("/entity", requireAuth, async (req, res) => {
+router.put("/entity", requireAuth, requirePermission("seo.update"), async (req, res) => {
   const parsed = entitySeoSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed" });

@@ -6,6 +6,7 @@ import { pool } from "../config/database";
 import { config } from "../config/env";
 import { requireAuth, signAuthToken, type AuthRequest } from "../middleware/auth";
 import { recordActivity } from "../utils/activityLogger";
+import { loadUserWithRbac } from "../utils/rbac";
 
 
 const router = Router();
@@ -21,6 +22,7 @@ interface AdminUserRow extends RowDataPacket {
   email: string;
   password_hash: string;
   role: string;
+  is_active: number;
 }
 
 router.post("/login", async (req, res) => {
@@ -31,7 +33,7 @@ router.post("/login", async (req, res) => {
   }
 
   const [rows] = await pool.query<AdminUserRow[]>(
-    "SELECT id, name, email, password_hash, role FROM admin_users WHERE email = ? LIMIT 1",
+    "SELECT id, name, email, password_hash, role, is_active FROM admin_users WHERE email = ? LIMIT 1",
     [parsed.data.email]
   );
 
@@ -40,11 +42,18 @@ router.post("/login", async (req, res) => {
     res.status(401).json({ error: "Invalid credentials" });
     return;
   }
+  if (!user.is_active) {
+    res.status(403).json({
+      error: "Your account has been suspended. Please contact a Super Admin.",
+    });
+    return;
+  }
 
+  const rbacUser = await loadUserWithRbac(user.id);
   const token = signAuthToken({
     userId: user.id,
     email: user.email,
-    role: user.role,
+    role: rbacUser?.role ?? user.role,
   });
 
   res.cookie("admin_token", token, {
@@ -62,7 +71,14 @@ router.post("/login", async (req, res) => {
   );
 
   res.json({
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: rbacUser?.role ?? user.role,
+      roles: rbacUser?.roles ?? [user.role],
+      permissions: rbacUser?.permissions ?? [],
+    },
   });
 });
 
@@ -73,11 +89,18 @@ router.post("/logout", async (req, res) => {
 });
 
 router.get("/me", requireAuth, async (req: AuthRequest, res) => {
-  const [rows] = await pool.query<AdminUserRow[]>(
-    "SELECT id, name, email, role FROM admin_users WHERE id = ? LIMIT 1",
-    [req.user!.userId]
-  );
-  res.json({ user: rows[0] ?? null });
+  const u = req.user!;
+  res.json({
+    user: {
+      id: u.userId,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      roles: u.roles,
+      permissions: u.permissions,
+      isActive: u.isActive,
+    },
+  });
 });
 
 const changePasswordSchema = z.object({

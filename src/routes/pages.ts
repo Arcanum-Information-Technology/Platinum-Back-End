@@ -4,6 +4,7 @@ import { z } from "zod";
 import { pool } from "../config/database";
 import { recordActivity } from "../utils/activityLogger";
 import { requireAuth } from "../middleware/auth";
+import { requirePermission } from "../utils/rbac";
 
 
 const router = Router();
@@ -56,7 +57,7 @@ function mapPage(row: PageRow) {
   };
 }
 
-router.get("/", requireAuth, async (_req, res) => {
+router.get("/", requireAuth, requirePermission("pages.view"), async (_req, res) => {
   const [rows] = await pool.query<PageRow[]>(
     "SELECT id, title, slug, template, sections_count, sections, status, is_system, updated_at FROM cms_pages ORDER BY id ASC"
   );
@@ -92,7 +93,7 @@ router.get("/by-slug", async (req, res) => {
   res.json(mapPage(rows[0]));
 });
 
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, requirePermission("pages.create"), async (req, res) => {
   const parsed = pageSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -124,7 +125,7 @@ router.post("/", requireAuth, async (req, res) => {
   res.status(201).json(mapPage(rows[0]!));
 });
 
-router.put("/:id", requireAuth, async (req, res) => {
+router.put("/:id", requireAuth, requirePermission("pages.update"), async (req, res) => {
   const parsed = pageSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -164,7 +165,7 @@ router.put("/:id", requireAuth, async (req, res) => {
   res.json(mapPage(rows[0]));
 });
 
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireAuth, requirePermission("pages.delete"), async (req, res) => {
   const id = Number(req.params.id);
   const [rows] = await pool.query<PageRow[]>(
     "SELECT is_system FROM cms_pages WHERE id = ? LIMIT 1",

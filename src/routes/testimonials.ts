@@ -3,6 +3,7 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { z } from "zod";
 import { pool } from "../config/database";
 import { requireAuth } from "../middleware/auth";
+import { requirePermission } from "../utils/rbac";
 import { recordActivity } from "../utils/activityLogger";
 
 const router = Router();
@@ -53,7 +54,7 @@ router.get("/", async (req, res) => {
   res.json(rows.map(mapTestimonial));
 });
 
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, requirePermission("pages.create"), async (req, res) => {
   const parsed = testimonialSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
@@ -73,7 +74,7 @@ router.post("/", requireAuth, async (req, res) => {
   res.status(201).json(mapTestimonial(rows[0]!));
 });
 
-router.put("/:id", requireAuth, async (req, res) => {
+router.put("/:id", requireAuth, requirePermission("pages.update"), async (req, res) => {
   const parsed = testimonialSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed" });
@@ -109,7 +110,7 @@ router.put("/:id", requireAuth, async (req, res) => {
   res.json(mapTestimonial(rows[0]));
 });
 
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireAuth, requirePermission("pages.delete"), async (req, res) => {
   const id = Number(req.params.id);
   await pool.query("DELETE FROM testimonials WHERE id = ?", [id]);
   await recordActivity(req, "testimonial_deleted", `Deleted testimonial #${id}`);

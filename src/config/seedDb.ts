@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import type { RowDataPacket } from "mysql2";
 import { pool } from "./database";
+import { seedRbac } from "./rbacSeed";
 import {
   DEFAULT_BRANDS,
   DEFAULT_CMS_PAGES,
@@ -59,10 +60,11 @@ export async function seedDatabase(): Promise<void> {
   if ((userRows[0]?.count ?? 0) === 0) {
     const hash = await bcrypt.hash("Admin@12345", 10);
     await pool.query(
-      "INSERT INTO admin_users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
-      ["Administrator", "admin@platinumhospitality.ae", hash, "SUPER_ADMIN"]
+      "INSERT INTO admin_users (name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, TRUE)",
+      ["Administrator", "admin@platinumhospitality.ae", hash, "Super Admin"]
     );
   }
+  await seedRbac();
 
   for (const p of DEFAULT_CMS_PAGES) {
     await pool.query(
