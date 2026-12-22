@@ -18,7 +18,7 @@ for (const envPath of candidateEnvPaths) {
 
 export const config = {
   port: Number(process.env.PORT) || 5000,
-  clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
+  clientUrl: process.env.CLIENT_URL || "https://platinum-hospitality.vercel.app/",
   jwtSecret: process.env.JWT_SECRET || "dev-secret-change-in-production",
   nodeEnv: process.env.NODE_ENV || "development",
   db: {
@@ -28,5 +28,6 @@ export const config = {
     password: process.env.DB_PASSWORD || "",
     database: process.env.DB_NAME || "platinum_hospitality",
     connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
+    ssl: process.env.DB_SSL === "true",
   },
 };

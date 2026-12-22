@@ -12,4 +12,6 @@ export const pool = mysql.createPool({
   queueLimit: 0,
   enableKeepAlive: true,
   keepAliveInitialDelay: 10000,
-});
+  ...(config.db.ssl ? { ssl: { rejectUnauthorized: false } } : {}),
+  allowPublicKeyRetrieval: true,
+} as mysql.PoolOptions);
