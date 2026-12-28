@@ -9,6 +9,13 @@ import { recordActivity } from "../utils/activityLogger";
 import { loadUserWithRbac } from "../utils/rbac";
 
 
+const AUTH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: (config.nodeEnv === "production" ? "none" : "lax") as "none" | "lax",
+  secure: config.nodeEnv === "production",
+  path: "/",
+};
+
 const router = Router();
 
 const loginSchema = z.object({
@@ -57,9 +64,7 @@ router.post("/login", async (req, res) => {
   });
 
   res.cookie("admin_token", token, {
-    httpOnly: true,
-    sameSite: config.nodeEnv === "production" ? "none" : "lax",
-    secure: config.nodeEnv === "production",
+    ...AUTH_COOKIE_OPTIONS,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
@@ -84,7 +89,7 @@ router.post("/login", async (req, res) => {
 
 router.post("/logout", async (req, res) => {
   await recordActivity(req, "logout", "User logged out of admin panel");
-  res.clearCookie("admin_token");
+  res.clearCookie("admin_token", AUTH_COOKIE_OPTIONS);
   res.json({ ok: true });
 });
 
