@@ -66,18 +66,22 @@ router.get("/", requireAuth, requirePermission("pages.view"), async (_req, res) 
 
 router.get("/public", async (_req, res) => {
   const [rows] = await pool.query<PageRow[]>(
-    "SELECT title, slug, is_system, updated_at FROM cms_pages WHERE status = 'published' ORDER BY id ASC"
+    "SELECT title, slug, is_system, sections, updated_at FROM cms_pages WHERE status = 'published' ORDER BY id ASC"
   );
   res.json(
-    rows.map((r) => ({
-      title: r.title,
-      slug: r.slug,
-      isSystem: Boolean(r.is_system),
-      updatedAt:
-        r.updated_at instanceof Date
-          ? r.updated_at.toISOString()
-          : String(r.updated_at),
-    }))
+    rows.map((r) => {
+      const sec = parseSections(r.sections) as { showInNav?: boolean } | undefined;
+      return {
+        title: r.title,
+        slug: r.slug,
+        isSystem: Boolean(r.is_system),
+        showInNav: sec?.showInNav !== false,
+        updatedAt:
+          r.updated_at instanceof Date
+            ? r.updated_at.toISOString()
+            : String(r.updated_at),
+      };
+    })
   );
 });
 
