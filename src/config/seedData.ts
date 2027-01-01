@@ -171,3 +171,48 @@ export const DEFAULT_FAQS = [
     sortOrder: 3,
   },
 ];
+
+export const DEFAULT_CATERING_FAQS = [
+  {
+    question: "Can menus be customized for our event?",
+    answer:
+      "Yes. Every catering proposal is tailored around your event format, guest profile, and culinary preferences, drawing from Platinum Hospitality Management's dining concepts.",
+    category: "CATERING",
+    sortOrder: 1,
+  },
+  {
+    question: "Do you accommodate dietary preferences and restrictions?",
+    answer:
+      "Please share any dietary requirements or preferences in your enquiry so our culinary team can plan suitable options for your guests.",
+    category: "CATERING",
+    sortOrder: 2,
+  },
+  {
+    question: "How does the catering quotation process work?",
+    answer:
+      "Once you submit your event details—date, location, estimated guest count, and event type—our team reviews your requirements and prepares a tailored quotation.",
+    category: "CATERING",
+    sortOrder: 3,
+  },
+  {
+    question: "Are service staff and setup arrangements included?",
+    answer:
+      "Yes, we coordinate presentation, setup, and hospitality service options based on your venue and event style. Specific logistics are confirmed during consultation.",
+    category: "CATERING",
+    sortOrder: 4,
+  },
+  {
+    question: "Which UAE locations and guest capacities do you serve?",
+    answer:
+      "Include your emirate, venue, and estimated guest count in the enquiry form below so our team can confirm availability and operational arrangements for your location.",
+    category: "CATERING",
+    sortOrder: 5,
+  },
+  {
+    question: "How far in advance should we book catering?",
+    answer:
+      "We recommend reaching out as soon as your event date and guest estimate are clear so our team has ample time to coordinate menus and logistics.",
+    category: "CATERING",
+    sortOrder: 6,
+  },
+];

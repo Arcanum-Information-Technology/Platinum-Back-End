@@ -5,6 +5,7 @@ import { seedRbac } from "./rbacSeed";
 import {
   DEFAULT_BRANDS,
   DEFAULT_CMS_PAGES,
+  DEFAULT_CATERING_FAQS,
   DEFAULT_FAQS,
   DEFAULT_TESTIMONIALS,
 } from "./seedData";
@@ -92,6 +93,19 @@ export async function seedDatabase(): Promise<void> {
   );
   if ((faqRows[0]?.count ?? 0) === 0) {
     for (const f of DEFAULT_FAQS) {
+      await pool.query(
+        `INSERT INTO faqs (question, answer, category, sort_order)
+         VALUES (?, ?, ?, ?)`,
+        [f.question, f.answer, f.category, f.sortOrder]
+      );
+    }
+  }
+
+  const [cateringFaqRows] = await pool.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS count FROM faqs WHERE category = 'CATERING'"
+  );
+  if ((cateringFaqRows[0]?.count ?? 0) === 0) {
+    for (const f of DEFAULT_CATERING_FAQS) {
       await pool.query(
         `INSERT INTO faqs (question, answer, category, sort_order)
          VALUES (?, ?, ?, ?)`,
