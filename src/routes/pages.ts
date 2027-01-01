@@ -66,11 +66,13 @@ router.get("/", requireAuth, requirePermission("pages.view"), async (_req, res) 
 
 router.get("/public", async (_req, res) => {
   const [rows] = await pool.query<PageRow[]>(
-    "SELECT slug, updated_at FROM cms_pages WHERE status = 'published' ORDER BY id ASC"
+    "SELECT title, slug, is_system, updated_at FROM cms_pages WHERE status = 'published' ORDER BY id ASC"
   );
   res.json(
     rows.map((r) => ({
+      title: r.title,
       slug: r.slug,
+      isSystem: Boolean(r.is_system),
       updatedAt:
         r.updated_at instanceof Date
           ? r.updated_at.toISOString()
@@ -134,6 +136,20 @@ router.put("/:id", requireAuth, requirePermission("pages.update"), async (req, r
 
   const id = Number(req.params.id);
   const d = parsed.data;
+
+  const [existingRows] = await pool.query<PageRow[]>(
+    "SELECT is_system FROM cms_pages WHERE id = ? LIMIT 1",
+    [id]
+  );
+  if (!existingRows[0]) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+  if (existingRows[0].is_system && d.status === "draft") {
+    res.status(400).json({ error: "Default system pages must remain published" });
+    return;
+  }
+
   const fields: string[] = [];
   const values: unknown[] = [];
 

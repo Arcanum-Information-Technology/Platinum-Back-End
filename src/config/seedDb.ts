@@ -18,19 +18,32 @@ export async function seedDatabase(): Promise<void> {
       latitude, longitude, price_range, cuisine_type, tagline
     ) VALUES (1, TRUE, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      "+971 4 360 8888",
+      "02-555-6900",
       "info@platinumhospitality.ae",
-      "Level 14, Boulevard Plaza, Downtown Dubai",
-      "Dubai",
-      "Dubai",
+      "Abu Dhabi",
+      "Abu Dhabi",
+      "Abu Dhabi",
       "00000",
       "United Arab Emirates",
-      "25.1972",
-      "55.2744",
+      "24.4539",
+      "54.3773",
       "$$$",
       "Modern European & Artisanal Fusion",
       "Platinum Hospitality Management is a UAE-based food and beverage management company dedicated to creating, operating, and elevating exceptional dining concepts.",
     ]
+  );
+
+  await pool.query(
+    `UPDATE corporate_profiles
+     SET telephone = '02-555-6900',
+         street_address = 'Abu Dhabi',
+         city = 'Abu Dhabi',
+         state_region = 'Abu Dhabi'
+     WHERE id = 1 AND telephone = '+971 4 360 8888'`
+  );
+
+  await pool.query(
+    "UPDATE cms_pages SET status = 'published' WHERE is_system = TRUE AND status <> 'published'"
   );
 
   for (const b of DEFAULT_BRANDS) {
