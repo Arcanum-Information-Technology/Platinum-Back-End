@@ -31,8 +31,8 @@ export async function initializeDatabase(): Promise<void> {
       category VARCHAR(191) NOT NULL,
       filter_groups JSON NOT NULL,
       location VARCHAR(191) NOT NULL,
-      photo VARCHAR(255) NOT NULL,
-      logo VARCHAR(255) NOT NULL,
+      photo LONGTEXT NOT NULL,
+      logo LONGTEXT NOT NULL,
       href VARCHAR(255) NOT NULL,
       short_description TEXT NOT NULL,
       description TEXT NOT NULL,
@@ -192,6 +192,12 @@ export async function initializeDatabase(): Promise<void> {
   await pool.query(`
     ALTER TABLE inquiries
     MODIFY COLUMN status ENUM('new', 'in_review', 'responded', 'discovery_call', 'approved', 'declined', 'contacted', 'resolved', 'archived') NOT NULL DEFAULT 'new'
+  `).catch(() => { });
+
+  await pool.query(`
+    ALTER TABLE brands
+    MODIFY COLUMN photo LONGTEXT NOT NULL,
+    MODIFY COLUMN logo LONGTEXT NOT NULL
   `).catch(() => { });
 
   await seedDatabase();

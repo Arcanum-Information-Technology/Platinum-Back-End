@@ -97,24 +97,37 @@ router.post("/", requireAuth, requirePermission("menu.create"), async (req, res)
   }
 
   const d = parsed.data;
-  await pool.query(
-    `INSERT INTO brands (slug, name, category, filter_groups, location, photo, logo, href, short_description, description, concept_profile, pillars)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      d.slug,
-      d.name,
-      d.category,
-      JSON.stringify(d.filterGroups),
-      d.location,
-      d.photo,
-      d.logo,
-      d.href,
-      d.shortDescription,
-      d.description,
-      d.conceptProfile ? JSON.stringify(d.conceptProfile) : null,
-      d.pillars ? JSON.stringify(d.pillars) : null,
-    ]
-  );
+  try {
+    await pool.query(
+      `INSERT INTO brands (slug, name, category, filter_groups, location, photo, logo, href, short_description, description, concept_profile, pillars)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        d.slug,
+        d.name,
+        d.category,
+        JSON.stringify(d.filterGroups),
+        d.location,
+        d.photo,
+        d.logo,
+        d.href,
+        d.shortDescription,
+        d.description,
+        d.conceptProfile ? JSON.stringify(d.conceptProfile) : null,
+        d.pillars ? JSON.stringify(d.pillars) : null,
+      ]
+    );
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (code === "ER_DUP_ENTRY") {
+      res.status(409).json({ error: "A brand with this slug already exists." });
+      return;
+    }
+    if (code === "ER_DATA_TOO_LONG") {
+      res.status(400).json({ error: "One of the brand fields or images is too large." });
+      return;
+    }
+    throw err;
+  }
 
   const [rows] = await pool.query<BrandRow[]>(
     "SELECT * FROM brands WHERE slug = ? LIMIT 1",
