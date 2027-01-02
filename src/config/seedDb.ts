@@ -101,6 +101,15 @@ export async function seedDatabase(): Promise<void> {
     }
   }
 
+  // Replace legacy 3-row default FAQs with the 5 catering FAQs if still untouched
+  await pool.query(
+    `DELETE FROM faqs WHERE question IN (
+      'What concepts are under Platinum Hospitality Management?',
+      'How can I apply for a restaurant franchise with Platinum Hospitality?',
+      'Does Platinum Hospitality Management provide bespoke consulting for third-party venues?'
+    )`
+  );
+
   const [faqRows] = await pool.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS count FROM faqs"
   );

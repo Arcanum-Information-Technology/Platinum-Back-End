@@ -150,25 +150,39 @@ export const DEFAULT_TESTIMONIALS = [
 
 export const DEFAULT_FAQS = [
   {
-    question: "What concepts are under Platinum Hospitality Management?",
+    question: "Do you accommodate dietary preferences and restrictions?",
     answer:
-      "Platinum Hospitality Management operates premier restaurant and café brands including Shakespeare, Otantik Café & Restaurant, Chinese Connection, Gibran & Co, Istanbul Tantouni, Shawarma King, and BOGO.",
-    category: "GENERAL",
+      "Please share any dietary requirements or preferences in your enquiry so our culinary team can plan suitable options for your guests.",
+    category: "CATERING",
     sortOrder: 1,
   },
   {
-    question: "How can I apply for a restaurant franchise with Platinum Hospitality?",
+    question: "How does the catering quotation process work?",
     answer:
-      "Visit our Franchise page or submit an inquiry via our contact form. Our franchising team provides end-to-end guidance including concept setup, site selection, kitchen architecture, staff training, and ongoing operational support.",
-    category: "FRANCHISE",
+      "Once you submit your event details—date, location, estimated guest count, and event type—our team reviews your requirements and prepares a tailored quotation.",
+    category: "CATERING",
     sortOrder: 2,
   },
   {
-    question: "Does Platinum Hospitality Management provide bespoke consulting for third-party venues?",
+    question: "Are service staff and setup arrangements included?",
     answer:
-      "Yes, we collaborate with property developers, investors, and hotel owners on turnkey F&B management, kitchen efficiency audits, menu engineering, and brand turnaround solutions.",
-    category: "PARTNERSHIP",
+      "Yes, we coordinate presentation, setup, and hospitality service options based on your venue and event style. Specific logistics are confirmed during consultation.",
+    category: "CATERING",
     sortOrder: 3,
+  },
+  {
+    question: "Which UAE locations and guest capacities do you serve?",
+    answer:
+      "Include your emirate, venue, and estimated guest count in the enquiry form below so our team can confirm availability and operational arrangements for your location.",
+    category: "CATERING",
+    sortOrder: 4,
+  },
+  {
+    question: "How far in advance should we book catering?",
+    answer:
+      "We recommend reaching out as soon as your event date and guest estimate are clear so our team has ample time to coordinate menus and logistics.",
+    category: "CATERING",
+    sortOrder: 5,
   },
 ];
 
